@@ -93,3 +93,39 @@
 .odoo-ui .sl-wrap .sl-tags .sd-tag.sd-tag-secret{background:var(--ox-brand-soft);color:var(--ox-brand)}
 .odoo-ui .sl-wrap .sl-tags .sd-tag.sd-tag-conf{background:var(--ox-muted-soft);color:var(--ox-ink-2)}
 .sl-wrap .tbl td .pill,.sl-card .pill{background:var(--ox-muted-soft);color:var(--ox-ink-2);font-weight:var(--ox-fw-medium)}
+.af-ppl{max-height:calc(var(--ox-input-h) * 4);overflow:auto;margin-top:var(--ox-s2)}
+.af-ppl .af-chk{display:block;padding:var(--ox-s1) 0;color:var(--ox-ink-2)}
+.af-dlg .af-type[hidden]{display:none}
+.af-dlg .af-types{display:flex;flex-wrap:wrap;gap:var(--ox-s2);margin:var(--ox-s4) 0 var(--ox-s3)}
+.af-dlg .af-type{display:inline-flex;align-items:center;gap:var(--ox-s1);padding:var(--ox-s1) var(--ox-s3);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);background:var(--ox-bg-view);color:var(--ox-ink);cursor:pointer;font-size:var(--ox-fs-base)}
+.af-dlg .af-type:hover{border-color:var(--ox-brand)}
+.af-dlg .af-type.on{background:var(--ox-brand-soft);border-color:var(--ox-brand);color:var(--ox-brand);font-weight:var(--ox-fw-medium)}
+.af-dlg .af-type input{display:none}
+.af-dlg .af-type i{font-style:normal}
+.af-dlg .af-q{margin:var(--ox-s2) 0;color:var(--ox-muted)}
+.af-dlg>h3{margin:calc(var(--ox-s5) * -1) calc(var(--ox-s5) * -1) 0;padding:var(--ox-s4) var(--ox-s5);border-bottom:var(--ox-px-1) solid var(--ox-line);font-size:var(--ox-fs-lg)}
+.af-dlg label.af-f,.af-dlg div>label.af-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);align-items:center;column-gap:var(--ox-s3)}
+.af-dlg label.af-f>textarea,.af-dlg label.af-f>select,.af-dlg label.af-f>input{margin:0}
+.af-dlg .af-row{margin:var(--ox-s4) calc(var(--ox-s5) * -1) calc(var(--ox-s5) * -1);padding:var(--ox-s3) var(--ox-s5);border-top:var(--ox-px-1) solid var(--ox-line);justify-content:flex-start;flex-direction:row-reverse}
+.oxs{position:relative;display:block;width:100%}
+.oxs-native{position:absolute;opacity:0;pointer-events:none;width:var(--ox-px-1);height:var(--ox-px-1);inset-inline-start:0;bottom:0}
+.oxs-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:var(--ox-input-h);border:0;border-bottom:var(--ox-px-1) solid var(--ox-line);border-radius:0;background:transparent;font:inherit;font-size:var(--ox-fs-base);color:var(--ox-ink);padding:var(--ox-px-4) var(--ox-px-2);cursor:pointer;text-align:start}
+.oxs-btn:hover{border-bottom-color:var(--ox-muted)}
+.oxs-btn:focus-visible,.oxs-btn:focus{outline:0;border-bottom:var(--ox-px-2) solid var(--ox-brand)}
+.oxs-btn.oxs-empty .oxs-t{color:var(--ox-muted)}
+.oxs-ar{color:var(--ox-muted);font-size:var(--ox-fs-sm);margin-inline-start:var(--ox-s2)}
+.oxs-list{position:fixed;z-index:var(--ox-z-modal);max-height:var(--ox-px-340);overflow:auto;background:var(--ox-bg);border-radius:var(--ox-radius-lg);box-shadow:var(--ox-shadow-pop);padding:var(--ox-s2);margin-top:var(--ox-px-2)}
+.oxs-it{padding:var(--ox-s2) var(--ox-s3);border-radius:var(--ox-radius);cursor:pointer;color:var(--ox-ink);font-size:var(--ox-fs-base)}
+.oxs-it:hover{background:var(--ox-brand-soft)}
+.oxs-it.sel{font-weight:var(--ox-fw-medium)}
+.oxs-more{padding:var(--ox-s2) var(--ox-s3);color:var(--ox-brand);cursor:pointer;font-weight:var(--ox-fw-medium)}
+.oxs-more:hover{text-decoration:underline}
+.oxs-none{padding:var(--ox-s2) var(--ox-s3);color:var(--ox-muted)}
+.oxs-q{width:100%;border:0;border-bottom:var(--ox-px-1) solid var(--ox-line);margin-bottom:var(--ox-s2);padding:var(--ox-s2);font:inherit;outline:0}
+.af-dlg .oxs-btn{margin-block:var(--ox-s1)}
+.af-dlg textarea,.af-dlg input[type=text],.af-dlg input[type=date]{border:0;border-bottom:var(--ox-px-1) solid var(--ox-line);border-radius:0;background:transparent;box-shadow:none;outline:0;padding:var(--ox-px-4) var(--ox-px-2);font:inherit;font-size:var(--ox-fs-base);color:var(--ox-ink);width:100%}
+.af-dlg textarea{resize:vertical}
+.af-dlg textarea:hover,.af-dlg input[type=text]:hover,.af-dlg input[type=date]:hover{border-bottom-color:var(--ox-muted)}
+.af-dlg textarea:focus,.af-dlg input[type=text]:focus,.af-dlg input[type=date]:focus{border-bottom:var(--ox-px-2) solid var(--ox-brand)}
+.af-dlg ::placeholder,.nf-f ::placeholder{color:var(--ox-muted);opacity:.7}
+.oxf-ic{color:var(--ox-brand)}
