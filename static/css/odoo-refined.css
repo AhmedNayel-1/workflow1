@@ -26,6 +26,51 @@
 .odoo-ui header.top {
   box-sizing: border-box;
   min-width: 0;
+  height: var(--ox-navbar-h);
+  padding-inline: var(--ox-s4);
+  border-bottom: 0;
+  background: var(--ox-brand) !important;
+  color: var(--ox-on-brand);
+  box-shadow: none;
+}
+
+.odoo-ui .mobile-menu-toggle,
+.odoo-ui .ox-apps-btn,
+.odoo-ui .ox-systray-btn,
+.odoo-ui .ox-user-btn {
+  color: var(--ox-on-brand);
+}
+
+.odoo-ui .mobile-menu-toggle:hover,
+.odoo-ui .ox-apps-btn:hover,
+.odoo-ui .ox-systray-btn:hover,
+.odoo-ui .ox-user-btn:hover {
+  background: rgb(255 255 255 / 14%);
+  border-color: transparent;
+}
+
+.odoo-ui .mobile-menu-toggle svg,
+.odoo-ui .ox-apps-btn svg,
+.odoo-ui .ox-systray-btn svg {
+  color: currentColor;
+}
+
+.odoo-ui .ox-brand {
+  color: var(--ox-on-brand);
+}
+
+.odoo-ui .ox-brand-logo {
+  border: 1px solid rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 14%);
+}
+
+.odoo-ui .ox-avatar {
+  background: var(--ox-on-brand);
+  color: var(--ox-brand);
+}
+
+.odoo-ui .ox-status-dot {
+  border-color: var(--ox-brand);
 }
 
 .odoo-ui .ox-menus {
@@ -39,7 +84,7 @@
   border-radius: 0;
   border-bottom: 3px solid transparent;
   padding-inline: 10px;
-  color: var(--ox-ink-2);
+  color: rgb(255 255 255 / 88%);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -48,12 +93,13 @@
 
 .odoo-ui .ox-menu-btn:hover,
 .odoo-ui .ox-menu-btn[aria-current="page"] {
-  background: var(--ox-bg-view);
-  color: var(--ox-brand);
-  border-bottom-color: var(--ox-brand);
+  background: rgb(255 255 255 / 12%);
+  color: var(--ox-on-brand);
+  border-bottom-color: var(--ox-on-brand);
 }
 
 .odoo-ui .ox-dropdown {
+  color: var(--ox-ink);
   margin-top: 0;
   border: 1px solid var(--ox-line);
   border-radius: 0 0 var(--ox-radius) var(--ox-radius);
@@ -79,16 +125,131 @@
   min-width: 0;
 }
 
+.odoo-ui .od-cp {
+  min-height: 52px;
+  padding: 8px 18px;
+  border-bottom-color: var(--ox-line);
+  background: var(--ox-bg);
+}
+
+.odoo-ui .od-crumb {
+  color: var(--ox-ink);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.odoo-ui .od-cp .ox-btn,
+.odoo-ui .od-cp .btn {
+  min-height: 34px;
+  border-radius: 4px;
+}
+
+.odoo-ui .ox-search-trigger {
+  background: var(--ox-bg-view);
+  border-color: var(--ox-line);
+}
+
+.odoo-ui .ox-search-trigger:hover {
+  border-color: var(--ox-brand);
+  color: var(--ox-brand);
+}
+
+.odoo-ui .guide {
+  border: 1px solid var(--ox-line);
+  border-inline-start: 4px solid var(--ox-brand);
+  border-radius: 4px;
+  background: var(--ox-bg) !important;
+  box-shadow: none;
+  animation: none;
+}
+
+.odoo-ui .guide h2,
+.odoo-ui .guide h3 {
+  color: var(--ox-ink);
+}
+
+.odoo-ui .guide .btn,
+.odoo-ui .guide a.btn {
+  border-radius: 4px;
+}
+
+.odoo-ui .ui-empty-state {
+  min-height: 180px;
+  padding: 28px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.odoo-ui .ui-empty-state .ico {
+  width: 48px;
+  height: 48px;
+  border-color: var(--ox-line);
+  border-radius: 4px;
+  background: var(--ox-brand-soft);
+  color: var(--ox-brand);
+}
+
+.odoo-ui .ui-empty-state h4 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.odoo-ui .ui-empty-state p {
+  line-height: 1.6;
+}
+
 .odoo-ui .panel,
 .odoo-ui [data-subject-list],
 .odoo-ui [data-odoo-list] {
   border-color: var(--ox-line) !important;
+  border-radius: 4px !important;
   box-shadow: none !important;
+}
+
+.odoo-ui .panel > .panel-h {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-bottom-color: var(--ox-line);
+  border-radius: 4px 4px 0 0;
+  background: var(--ox-bg-view);
+}
+
+.odoo-ui .panel > .panel-h h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.odoo-ui .panel > .panel-b {
+  padding: 14px;
+}
+
+.odoo-ui .btn,
+.odoo-ui .in,
+.odoo-ui select.in,
+.odoo-ui textarea.in {
+  border-radius: 4px;
+}
+
+.odoo-ui .btn.primary,
+.odoo-ui .btn.pri,
+.odoo-ui .ox-btn-primary {
+  box-shadow: none;
 }
 
 .odoo-ui .tbl-wrap {
   max-width: 100%;
+  border-radius: 0;
   scrollbar-width: thin;
+}
+
+.odoo-ui .tbl th {
+  background: var(--ox-bg-view);
+  font-weight: 600;
+}
+
+.odoo-ui .tbl td {
+  padding-block: 9px;
 }
 
 .odoo-ui :where(input.in, select.in, textarea.in):focus-visible,
@@ -113,7 +274,8 @@
   }
 
   .odoo-ui .ox-brand span:last-child {
-    display: none;
+    display: inline;
+    font-size: 13px;
   }
 
   .odoo-ui .ox-menus {
@@ -145,11 +307,14 @@
     border: 0;
     border-radius: var(--ox-radius);
     padding-inline: 12px;
+    color: var(--ox-ink-2);
   }
 
   .odoo-ui .ox-menu-btn:hover,
   .odoo-ui .ox-menu-btn[aria-current="page"] {
     border-bottom: 0;
+    background: var(--ox-brand-soft);
+    color: var(--ox-brand);
   }
 
   .odoo-ui .ox-menu {
@@ -165,6 +330,10 @@
     border-inline-start: 2px solid var(--ox-line);
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .odoo-ui .ox-dropdown-item {
+    color: var(--ox-ink);
   }
 }
 
