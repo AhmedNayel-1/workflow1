@@ -1,7 +1,8 @@
 {% load ui_extras %}{% with v=request.resolver_match.view_name a=request.resolver_match.app_name c=gmail_folder_counts %}
+<button type="button" class="mobile-menu-toggle" data-nav-toggle aria-expanded="false" aria-controls="od-main-nav" aria-label="فتح القائمة">{% icon 'menu' %}</button>
 <a class="ox-apps-btn" href="{% url 'core:apps' %}" aria-label="كل التطبيقات" title="كل التطبيقات">{% icon 'grid' %}</a>
 <a class="ox-brand" href="{% url 'core:dashboard' %}"><span class="ox-brand-logo" aria-hidden="true"></span><span>الاتصالات الإدارية</span></a>
-<nav class="ox-menus" aria-label="القوائم">
+<nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
   <div class="ox-menu"><button type="button" class="ox-menu-btn"{% if v == 'core:dashboard' %} aria-current="page"{% endif %} data-pop="od-m1" aria-haspopup="true">مهامي{% if c.inbox %} <span class="ox-count-inline">{{ c.inbox }}</span>{% endif %}</button>
     <div class="ox-dropdown" id="od-m1" hidden>
       <a class="ox-dropdown-item" href="{% url 'core:dashboard' %}?folder=inbox&tab=primary">{% icon 'inbox' %}<span>الوارد</span>{% if c.inbox %}<em class="ox-count-inline">{{ c.inbox }}</em>{% endif %}</a>

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=52">
   <link rel="stylesheet" href="{% static 'css/odoo-shell.css' %}?v=102">
   <link rel="stylesheet" href="{% static 'css/odoo/index.css' %}?v=14">
+  <link rel="stylesheet" href="{% static 'css/odoo-refined.css' %}?v=1">
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if request.user.is_authenticated %} class="odoo-ui"{% endif %}>
@@ -59,6 +60,7 @@
   <script src="{% static 'js/path.js' %}?v=12" defer></script>
   <script src="{% static 'js/datepicker.js' %}?v=2" defer></script>
   <script src="{% static 'js/odoo/font-switch.js' %}?v=1" defer></script>
+  <script src="{% static 'js/odoo-refined.js' %}?v=1" defer></script>
   <script>setTimeout(function(){var css=getComputedStyle(document.documentElement).getPropertyValue("--ui-version").trim(),js=window.UI_VERSION,bad=[];if(css!=="4")bad.push(css?"ملف التنسيق app.css قديم":"لم يُحمَّل app.css");if(js!==4)bad.push(js?"ملف app.js قديم":"لم يُحمَّل app.js أو توقف بخطأ (F12 ثم Console)");if(!bad.length)return;var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:10px 16px;text-align:center;font:14px Tahoma,sans-serif";d.textContent=bad.join(" · ")+" — يُقدَّم من مسار static قديم أو من الكاش. نفّذ collectstatic ثم Ctrl+F5.";document.body.insertBefore(d,document.body.firstChild)},2500)</script>
   {% block extra_js %}{% endblock %}
 </body>
