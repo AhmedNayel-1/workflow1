@@ -81,6 +81,10 @@ def subject_list(request):
         rank = (r.target_user_id is not None, r.status == _RR.RecipientStatus.PENDING)
         if cur is None or rank > (cur.target_user_id is not None, cur.status == _RR.RecipientStatus.PENDING):
             rec_map[r.referral.subject_id] = r
+    info_map = set(_RR.objects.filter(
+        mine_q, referral__subject__in=[i.id for i in page_obj.object_list], referral__purpose="FOR_INFO",
+        referral__is_withdrawn=False, status__in=[_RR.RecipientStatus.PENDING, _RR.RecipientStatus.RECEIVED],
+    ).values_list("referral__subject_id", flat=True))
     from subjects import suspension as SU_
     try:
         SU_.send_due_reminders()
@@ -92,6 +96,7 @@ def subject_list(request):
         item.rec_id = r.id if r else ""
         item.rec_pending = bool(r and r.status == _RR.RecipientStatus.PENDING)
         item.is_mine = bool(r)
+        item.info_pending = item.id in info_map
         item.self_hold = (not r) and AA.owner_mode(request.user, item)
         item.returned = AA.returned_info(item) if item.self_hold else None
         item.ret_ack = bool(item.returned) and AA.returned_pending_ack(request.user, item) is None
@@ -1579,6 +1584,13 @@ def subject_action_options(request, subject_id: int):
     sus_mode = bool(my_sus)
     info = [{"item": x.required_item, "from": x.requested_label, "holder": x.holder.get_full_name() or x.holder.username,
              "follow_up": x.follow_up_date.isoformat() if x.follow_up_date else ""} for x in (my_sus or act)]
+    # «سري للغاية»: الإرسال للاطلاع لمن يرى الموضوع أصلاً فقط (لا يمنح وصولاً جديداً)
+    if subject.confidentiality.overrides_hierarchy:
+        _uids = [t["id"] for t in targets]
+        _ok = {u.id for u in User.objects.filter(id__in=_uids) if PermissionService.can_view_subject(u, subject)}
+        info_targets = [t for t in targets if t["id"] in _ok]
+    else:
+        info_targets = targets
     from subjects import closing as CL
     return JsonResponse({
         "can_close_now": bool((rec is not None or om) and CL.can_close_here(request.user, subject) and subject.status != Subject.Status.CLOSED),
@@ -1588,6 +1600,8 @@ def subject_action_options(request, subject_id: int):
         "people": [{"id": u.id, "name": u.get_full_name() or u.username} for u in User.objects.filter(is_active=True).exclude(id=request.user.id).order_by("first_name", "username")] if rec is not None else [],
         "units": [{"id": u.id, "name": str(u)} for u in OrgUnit.objects.filter(is_active=True).order_by("id")] if rec is not None else [],
         "can_participant": bool(rec is not None and targets),
+        "can_info": bool((rec is not None or om) and info_targets and subject.status != Subject.Status.CLOSED),
+        "info_targets": info_targets,
         "mode": "chain" if (chain["contribute"] and rec is None and not om) else "full",
         "can_contribute": chain["contribute"], "can_takeover": chain["takeover"], "holder": chain["holder"],
         "choices": [{"id": c.id, "name": c.name, "kind": c.kind} for c in ActionChoice.objects.filter(is_active=True).exclude(kind__in=[ActionChoice.Kind.ROUTE, ActionChoice.Kind.RETURN])],
@@ -1626,6 +1640,19 @@ def subject_action_file(request, file_id: int):
     if root not in target.parents or not target.is_file():
         raise Http404()
     return FileResponse(open(target, "rb"), as_attachment=True, filename=af.original_filename)
+
+
+def _my_info_recipients(user, subject):
+    """إحالات «للاطلاع» الموجّهة للمستخدم (أو لوحدته) ولم يسجّل اطلاعه عليها بعد."""
+    from django.db.models import Q as _Q
+    unit = getattr(user, "current_unit", None)
+    q = _Q(target_user=user)
+    if unit is not None:
+        q |= _Q(target_unit=unit, target_user__isnull=True)
+    return list(ReferralRecipient.objects.filter(
+        q, referral__subject=subject, referral__purpose=Referral.Purpose.FOR_INFO, referral__is_withdrawn=False,
+        status__in=[ReferralRecipient.RecipientStatus.PENDING, ReferralRecipient.RecipientStatus.RECEIVED],
+    ).select_related("referral"))
 
 
 @login_required
@@ -1680,6 +1707,53 @@ def subject_quick_action(request, subject_id: int):
         try:
             SU.suspend_step(request.user, subject, rec, request.POST.get("item"),
                             user_id=frm[2:] if frm.startswith("p:") else None, unit_id=frm[2:] if frm.startswith("u:") else None, follow_up=fu)
+        except ValidationError as exc:
+            return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=400)
+        return JsonResponse({"ok": True})
+    if pm == "info_ack":
+        mine = _my_info_recipients(request.user, subject)
+        if not mine:
+            return JsonResponse({"ok": True, "note": "تم تسجيل اطلاعك بالفعل."})
+        notes_i = (request.POST.get("notes") or "").strip()
+        try:
+            for r_ in mine:
+                WorkflowEngineService.acknowledge_or_complete_recipient(recipient_item=r_, user=request.user, response_notes=notes_i)
+        except (ValidationError, PermissionDenied) as exc:
+            return JsonResponse({"ok": False, "error": "; ".join(getattr(exc, "messages", [str(exc)]))}, status=400)
+        me = request.user.get_full_name() or request.user.username
+        for sender in {r_.referral.referred_by for r_ in mine if r_.referral.referred_by_id and r_.referral.referred_by_id != request.user.id}:
+            try:
+                from notifications.models import Notification
+                from notifications.services import NotificationService
+                NotificationService.notify(
+                    recipient=sender, subject=subject, category=Notification.Category.SYSTEM,
+                    priority=getattr(subject.priority, "code", "NORMAL") if subject.priority_id else "NORMAL",
+                    title=f"اطّلع {me} على الموضوع {'' if subject.confidentiality.overrides_hierarchy else subject.internal_number}",
+                    message="سجّل اطلاعه (للعلم دون تكليف).", link_url=f"/subjects/{subject.id}/",
+                )
+            except Exception:
+                pass
+        return JsonResponse({"ok": True})
+    if pm == "for_info":
+        if (rec is None and not self_hold) or subject.status == Subject.Status.CLOSED:
+            return JsonResponse({"ok": False, "error": "الإحالة للاطلاع متاحة لمن الموضوع في عهدته."}, status=403)
+        try:
+            allowed = {u.id for u in PermissionService.get_allowed_referral_targets(request.user, subject)}
+        except Exception:
+            allowed = set()
+        secret_i = subject.confidentiality.overrides_hierarchy
+        if secret_i:
+            allowed = {uid for uid in allowed if PermissionService.can_view_subject(User.objects.get(id=uid), subject)}
+        ids = [int(x) for x in request.POST.getlist("target_user_ids") if str(x).isdigit() and int(x) in allowed]
+        targets_i = list(User.objects.filter(id__in=ids, is_active=True))
+        if not targets_i:
+            return JsonResponse({"ok": False, "error": "اختر من يُرسَل إليه للاطلاع."}, status=400)
+        try:
+            WorkflowEngineService.create_referral(
+                subject=subject, referred_by=request.user, routing_mode=Referral.RoutingMode.PARALLEL,
+                purpose=Referral.Purpose.FOR_INFO, notes=(request.POST.get("notes") or "").strip() or "للاطلاع والعلم",
+                target_users=targets_i, grant_explicit_access_for_secret=False,
+            )
         except ValidationError as exc:
             return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=400)
         return JsonResponse({"ok": True})
@@ -1895,6 +1969,10 @@ def subject_timeline_json(request, subject_id: int):
         tg = "، ".join(nm(x.target_user) if x.target_user_id else str(x.target_unit) for x in r.recipients.all())
         ev.append((r.created_at, r.referred_by, f"إحالة إلى {tg}، للغرض: {r.get_purpose_display()}", r.notes or "", []))
         for x in r.recipients.all():
+            if r.purpose == Referral.Purpose.FOR_INFO:
+                if x.status == ReferralRecipient.RecipientStatus.VIEWED_ONLY and x.responded_at:
+                    ev.append((x.responded_at, x.target_user, "اطّلع على الموضوع (للعلم)", "" if x.response_notes == "تم الاطلاع للعلم" else x.response_notes, []))
+                continue
             if x.received_at:
                 ev.append((x.received_at, x.target_user, "استلم الموضوع", "", []))
             if x.responded_at and x.status not in (ReferralRecipient.RecipientStatus.WITHDRAWN, ReferralRecipient.RecipientStatus.RETURNED) and not any(
