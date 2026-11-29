@@ -380,6 +380,31 @@ class CorrespondenceAccessPolicy:
         return unit.id in cls._closed_dept_unit_ids(subject)
 
     @classmethod
+    def _supervisor_unit_ids(cls, user) -> set:
+        """وحدات مشرف القسم (دوره SUPERVISOR فقط) وما تحتها."""
+        ids = set()
+        current_unit = getattr(user, "current_unit", None)
+        for a in cls.get_active_assignments(user):
+            if a.role.code != "SUPERVISOR":
+                continue
+            target = a.org_unit or current_unit
+            if target is not None:
+                ids.update(target.get_descendant_ids())
+        return ids
+
+    @classmethod
+    def _supervisor_sees_secret(cls, user, subject) -> bool:
+        """«سري للغاية»: مشرف القسم يراه إن كان الموضوع في قسمه أو موجّهاً لموظف في قسمه."""
+        ids = cls._supervisor_unit_ids(user)
+        if not ids:
+            return False
+        if subject.org_unit_id in ids:
+            return True
+        User = apps.get_model("accounts", "User")
+        emp = set(User.objects.filter(is_active=True, employee__current_unit_id__in=ids).exclude(id=user.id).values_list("id", flat=True))
+        return cls._subject_directed_to(subject, emp)
+
+    @classmethod
     def can_view_subject(cls, user, subject, _visited_delegators=None) -> bool:
         if not user or not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
             return False
@@ -427,7 +452,7 @@ class CorrespondenceAccessPolicy:
             # عبر التفويض (سكرتارية المدير العام) لا تُورَّث هذه القاعدة؛ تبقى لشخص المدير العام فقط
             if _visited_delegators:
                 return False
-            return cls._subject_directed_to(subject, cls.get_gm_chain_employee_ids(user))
+            return cls._subject_directed_to(subject, cls.get_gm_chain_employee_ids(user)) or cls._supervisor_sees_secret(user, subject)
 
         # 5ب. التسلسل الإداري يعلم بما يُوجَّه لموظفيه (رئيس القطاع / المدير العام / مشرف القسم)
         if cls._is_directed_to_chain_employee(user, subject):
@@ -592,6 +617,12 @@ class CorrespondenceAccessPolicy:
         gm_ids = cls.get_gm_chain_employee_ids(user)
         if gm_ids:
             chain_q |= Q(confidentiality__overrides_hierarchy=True) & cls._chain_directed_q(gm_ids)
+
+        sup_ids = cls._supervisor_unit_ids(user)
+        if sup_ids:
+            User = apps.get_model("accounts", "User")
+            sup_emp = set(User.objects.filter(is_active=True, employee__current_unit_id__in=sup_ids).exclude(id=user.id).values_list("id", flat=True))
+            chain_q |= Q(confidentiality__overrides_hierarchy=True) & (Q(org_unit_id__in=sup_ids) | cls._chain_directed_q(sup_emp))
 
         closed_q = Q(pk__in=[])
         _u = getattr(user, "current_unit", None)
