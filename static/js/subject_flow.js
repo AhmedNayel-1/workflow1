@@ -30,7 +30,7 @@
     var d = document.createElement("dialog"); d.className = "af-dlg";
     d.innerHTML = '<h3>موضوع معلّق: ' + esc(title) + '</h3>' +
       '<p class="muted">المطلوب: <b>' + esc(i.item) + '</b> · من: ' + esc(i.from) + (i.follow_up ? ' · المتابعة: ' + esc(i.follow_up) : '') + '<br>صاحب الخطوة: ' + esc(i.holder) + '</p>' +
-      (o.can_cancel ? '<label class="af-f">ملاحظات (اختياري)<textarea rows="3" data-su-notes></textarea></label>' : '<p class="muted">يمكن لصاحب الخطوة أو المشرف أو المدير العام إلغاء التعليق.</p>') +
+      (o.can_cancel ? '<label class="af-f">ملاحظات (اختياري)<textarea rows="3" data-su-notes placeholder="اكتب هنا…"></textarea></label>' : '<p class="muted">يمكن لصاحب الخطوة أو المشرف أو المدير العام إلغاء التعليق.</p>') +
       '<div class="af-err" data-su-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إغلاق</button>' +
       (o.can_takeover ? '<button type="button" class="btn" data-su-take title="اكتب السبب في الملاحظات">أتولّى الموضوع</button>' : '') +
       (o.can_cancel ? '<button type="button" class="btn primary" data-su-cancel>إلغاء التعليق</button>' : '') + '</div>';
@@ -75,10 +75,10 @@
     var row = rowOf(id); var title = row ? row.dataset.odTitle : "";
     var d = document.createElement("dialog"); d.className = "af-dlg";
     d.innerHTML = '<h3>إجراء على: ' + esc(title) + '</h3>' +
-      '<div class="af-opts"><label class="on" data-ch-o="contribute"><input type="radio" name="ch" checked> مساهمة / إضافة معلومة</label>' +
-      (o.can_takeover ? '<label data-ch-o="takeover"><input type="radio" name="ch"> أتولّى الموضوع بدلاً من ' + esc(o.holder) + ' (لغيابه)</label>' : '') + '</div>' +
+      '<div class="af-types"><label class="af-type on" data-ch-o="contribute"><input type="radio" name="ch" checked><i>＋</i> أضيف معلومة أو ملاحظة</label>' +
+      (o.can_takeover ? '<label class="af-type" data-ch-o="takeover"><input type="radio" name="ch"><i>↪</i> أتولّى الموضوع بدلاً من ' + esc(o.holder) + ' (لغيابه)</label>' : '') + '</div>' +
       '<p class="muted" data-ch-hint>تُسجَّل مساهمتك في ملخص الإجراءات دون تغيير حالة الموضوع أو صاحب العهدة.</p>' +
-      '<label class="af-f"><span data-ch-lbl>المعلومة / الملاحظة</span><textarea rows="4" data-ch-notes></textarea></label>' +
+      '<label class="af-f"><span data-ch-lbl>المعلومة / الملاحظة</span><textarea rows="4" data-ch-notes placeholder="اكتب هنا…"></textarea></label>' +
       '<label class="af-f" data-ch-fw>مرفقات (اختياري)<input type="file" multiple data-ch-files></label>' +
       '<div class="af-err" data-ch-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-ch-go>تسجيل</button></div>';
     document.body.appendChild(d); d.showModal(); d.addEventListener("close", function () { d.remove(); });
@@ -103,36 +103,54 @@
     });
   }
 
+  document.addEventListener("click", function (e) {
+    var ib = e.target.closest("[data-af-seen]"); if (!ib) return;
+    e.stopPropagation();
+    var fd = new FormData(); fd.append("mode", "info_ack");
+    busy(ib, post("/subjects/" + ib.dataset.afId + "/action/", fd)).then(function (j) {
+      if (!j.ok) { if (window.toast) window.toast(j.error || "تعذّر تسجيل الاطلاع", "error"); return; }
+      if (window.__slRefresh) window.__slRefresh().then(function () { if (window.toast) window.toast("تم تسجيل اطلاعك", "success"); }).catch(function () { back(); }); else back();
+    });
+  }, true);
+
   function actionFull(id, o) {
     var row = rowOf(id); if (!row) return;
     var d = document.createElement("dialog"); d.className = "af-dlg";
     d.innerHTML = '<h3>إجراء على: ' + esc(row.dataset.odTitle) + '</h3>' +
-      '<div class="af-opts"><label class="on" data-af-o="route"><input type="radio" name="af" checked><i>↪</i><b>أوجّهه لشخص</b></label><label data-af-o="do"><input type="radio" name="af"><i>✓</i><b>أنفّذه بنفسي</b></label><label data-af-o="part" hidden><input type="radio" name="af"><i>＋</i><b>أضيف مشاركاً</b></label><label data-af-o="sus" hidden><input type="radio" name="af"><i>⏸</i><b>أحتاج استيفاء مستندات</b></label><label data-af-o="cls" hidden><input type="radio" name="af"><i>■</i><b>أغلق الموضوع</b></label><label data-af-o="rqc" hidden><input type="radio" name="af"><i>■</i><b>أطلب الإغلاق من مشرفي</b></label><label data-af-o="ret" hidden><input type="radio" name="af"><i>↩</i><b>ليس من اختصاصي، أرفضه</b></label></div>' +
-      '<div class="muted af-why" data-af-why hidden></div>' +
-      '<div data-af-ret hidden><label class="af-f">سبب الرفض / الإرجاع (إجباري)<textarea rows="3" data-af-rnotes></textarea></label>' +
+      '<div class="af-types" data-af-types><label class="af-type" data-af-o="route"><input type="radio" name="af"><i>↪</i> أوجّهه لشخص</label><label class="af-type" data-af-o="do"><input type="radio" name="af"><i>✓</i> أنفّذه بنفسي</label><label class="af-type" data-af-o="part" hidden><input type="radio" name="af"><i>＋</i> أضيف مشاركاً</label><label class="af-type" data-af-o="info" hidden><input type="radio" name="af"><i>👁</i> للاطلاع فقط</label><label class="af-type" data-af-o="sus" hidden><input type="radio" name="af"><i>⏸</i> أحتاج مستندات</label><label class="af-type" data-af-o="cls" hidden><input type="radio" name="af"><i>■</i> أغلق الموضوع</label><label class="af-type" data-af-o="rqc" hidden><input type="radio" name="af"><i>■</i> أطلب الإغلاق</label><label class="af-type" data-af-o="ret" hidden><input type="radio" name="af"><i>↩</i> ليس من اختصاصي</label></div>' +
+      '<div class="muted af-why" data-af-why hidden></div><p class="af-q" data-af-q></p>' +
+      '<div data-af-ret hidden><label class="af-f">سبب الرفض / الإرجاع (إجباري)<textarea rows="3" data-af-rnotes placeholder="اكتب هنا…"></textarea></label>' +
       '<div class="af-err" data-af-rerr></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-af-retdone>إرجاع للمحيل</button></div></div>' +
-      '<div data-af-sus hidden><label class="af-f">المستند أو الإجراء المطلوب<input type="text" data-su-item></label>' +
+      '<div data-af-info hidden><div class="af-f">يُرسَل للاطلاع والعلم دون تكليف<div class="af-ppl" data-in-list></div></div>' +
+      '<label class="af-f">ملاحظة (اختياري)<textarea rows="2" data-in-notes placeholder="اكتب هنا…"></textarea></label>' +
+      '<div class="af-err" data-in-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-in-go>إرسال للاطلاع</button></div></div>' +
+      '<div data-af-sus hidden><label class="af-f">المستند أو الإجراء المطلوب<input type="text" data-su-item placeholder="اكتب هنا…"></label>' +
       '<label class="af-f">مطلوب من<select data-su-from></select></label>' +
       '<label class="af-f">تاريخ المتابعة (اختياري)<input type="date" data-su-date></label>' +
       '<p class="muted">تُعلَّق خطوتك فقط؛ يصل إشعار للمطلوب منه على الشاشة، وعند إلغاء التعليق تعود الخطوة بحالتها السابقة.</p>' +
       '<div class="af-err" data-su-err2></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-su-done>تعليق الخطوة</button></div></div>' +
-      '<div data-af-cls hidden><label class="af-f" data-cl-ow>النتيجة (اختياري)<input type="text" data-cl-outcome></label>' +
-      '<label class="af-f">ملاحظات<textarea rows="3" data-cl-notes></textarea></label>' +
+      '<div data-af-cls hidden><label class="af-f" data-cl-ow>النتيجة (اختياري)<input type="text" data-cl-outcome placeholder="اكتب هنا…"></label>' +
+      '<label class="af-f">ملاحظات<textarea rows="3" data-cl-notes placeholder="اكتب هنا…"></textarea></label>' +
       '<p class="muted" data-cl-hint></p><div class="af-err" data-cl-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-cl-go>تأكيد</button></div></div>' +
       '<div data-af-route><p class="muted">جاري التحميل…</p></div>' +
       '<div data-af-do hidden><label class="af-f">ماذا نفّذت؟<select data-af-choice></select></label>' +
-      '<label class="af-f">ملاحظات التنفيذ<textarea rows="3" data-af-notes></textarea></label>' +
+      '<label class="af-f">ملاحظات التنفيذ<textarea rows="3" data-af-notes placeholder="اكتب هنا…"></textarea></label>' +
       '<label class="af-f">مرفقات (اختياري)<input type="file" multiple data-af-files></label>' +
       '<div class="af-err" data-af-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-af-done>تأكيد التنفيذ</button></div></div>';
     document.body.appendChild(d); d.showModal();
     d.addEventListener("close", function () { d.remove(); });
     Promise.resolve(o).then(function (oo) { susBanner(d, id, oo); });
     var routeMode = "route", clsMode = "cls";
+    var Q = { cls: "سيُغلق الموضوع ويُؤرشف.", rqc: "يصل الطلب لمشرفك وهو من يغلق." };
     var rb = d.querySelector("[data-af-route]"), db = d.querySelector("[data-af-do]"), sel = d.querySelector("[data-af-choice]");
     Promise.resolve(o).then(function (o) {
       sel.innerHTML = o.choices.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
       if (o.can_return) d.querySelector('[data-af-o="ret"]').hidden = false;
       if (o.can_participant) d.querySelector('[data-af-o="part"]').hidden = false;
+      if (o.can_info) {
+        d.querySelector('[data-af-o="info"]').hidden = false;
+        d.querySelector("[data-in-list]").innerHTML = (o.info_targets || o.targets).map(function (p) { return '<label class="af-chk"><input type="checkbox" value="' + p.id + '"> ' + esc(p.name) + '</label>'; }).join("");
+      }
       if (o.can_close_now) d.querySelector('[data-af-o="cls"]').hidden = false;
       if (o.can_req_close) d.querySelector('[data-af-o="rqc"]').hidden = false;
       if (o.can_suspend) {
@@ -156,6 +174,7 @@
         post("/subjects/" + id + "/action/", fd).then(function (j) { if (j.ok) back(); else showErr(rb, j.error); });
       }, true);
       var c = rb.querySelector("[data-rf-cancel]"); if (c) c.addEventListener("click", function (ev) { ev.preventDefault(); d.close(); });
+      d.querySelector('[data-af-o="route"]').click();
     });
     function showErr(scope, msg) {
       var e = scope.querySelector(".af-err"); if (!e) { e = document.createElement("div"); e.className = "af-err"; scope.appendChild(e); }
@@ -163,11 +182,21 @@
     }
     d.addEventListener("click", function (ev) {
       var o = ev.target.closest("[data-af-o]");
-      if (o) { var doit = o.dataset.afO === "do"; d.querySelectorAll("[data-af-o]").forEach(function (x) { x.classList.toggle("on", x === o); }); o.querySelector("input").checked = true; var k = o.dataset.afO; routeMode = k === "part" ? "addpart" : "route"; rb.hidden = k !== "route" && k !== "part"; db.hidden = k !== "do"; d.querySelector("[data-af-ret]").hidden = k !== "ret"; d.querySelector("[data-af-sus]").hidden = k !== "sus"; d.querySelector("[data-af-cls]").hidden = k !== "cls" && k !== "rqc"; d.querySelector("[data-cl-ow]").hidden = k === "rqc"; d.querySelector("[data-cl-hint]").textContent = k === "rqc" ? "يصل طلب الإغلاق لمشرفك وهو الذي يغلق الموضوع." : "يُغلق الموضوع ويُؤرشف ويصل إشعار لمن في السلسلة. لا يُغلق إن بقيت خطوة مفتوحة لدى غيرك أو تعليق قائم."; clsMode = k; }
+      if (o) { var doit = o.dataset.afO === "do"; d.querySelectorAll("[data-af-o]").forEach(function (x) { x.classList.toggle("on", x === o); }); o.querySelector("input").checked = true; var k = o.dataset.afO; routeMode = k === "part" ? "addpart" : "route"; rb.hidden = k !== "route" && k !== "part"; db.hidden = k !== "do"; d.querySelector("[data-af-ret]").hidden = k !== "ret"; d.querySelector("[data-af-sus]").hidden = k !== "sus"; d.querySelector("[data-af-info]").hidden = k !== "info"; d.querySelector("[data-af-cls]").hidden = k !== "cls" && k !== "rqc"; d.querySelector("[data-cl-ow]").hidden = k === "rqc"; d.querySelector("[data-cl-hint]").textContent = k === "rqc" ? "يصل طلب الإغلاق لمشرفك وهو الذي يغلق الموضوع." : "يُغلق الموضوع ويُؤرشف ويصل إشعار لمن في السلسلة. لا يُغلق إن بقيت خطوة مفتوحة لدى غيرك أو تعليق قائم."; clsMode = k; d.querySelector("[data-af-q]").textContent = Q[k] || ""; }
       if (ev.target.closest("[data-af-close]")) d.close();
       if (ev.target.closest("[data-cl-go]")) {
         var cf = new FormData(); cf.append("mode", clsMode === "rqc" ? "request_close" : "close"); cf.append("notes", d.querySelector("[data-cl-notes]").value); cf.append("outcome", d.querySelector("[data-cl-outcome]").value);
         busy(ev.target.closest("[data-cl-go]"), post("/subjects/" + id + "/action/", cf)).then(function (j) { if (j.ok) back(); else d.querySelector("[data-cl-err]").textContent = j.error || "تعذّر التنفيذ"; });
+      }
+      if (ev.target.closest("[data-in-go]")) {
+        var inf = new FormData(); inf.append("mode", "for_info"); inf.append("notes", d.querySelector("[data-in-notes]").value);
+        var picked = d.querySelectorAll("[data-in-list] input:checked");
+        if (!picked.length) { d.querySelector("[data-in-err]").textContent = "اختر من يُرسَل إليه."; return; }
+        Array.prototype.forEach.call(picked, function (c) { inf.append("target_user_ids", c.value); });
+        busy(ev.target.closest("[data-in-go]"), post("/subjects/" + id + "/action/", inf)).then(function (j) {
+          if (!j.ok) { d.querySelector("[data-in-err]").textContent = j.error || "تعذّر الإرسال"; return; }
+          d.close(); if (window.__slRefresh) window.__slRefresh().then(function () { if (window.toast) window.toast("أُرسل للاطلاع", "success"); }).catch(back); else back();
+        });
       }
       if (ev.target.closest("[data-su-done]")) {
         var sf = new FormData(); sf.append("mode", "suspend"); sf.append("item", d.querySelector("[data-su-item]").value); sf.append("from", d.querySelector("[data-su-from]").value); sf.append("follow_up", d.querySelector("[data-su-date]").value);
@@ -199,7 +228,7 @@
         '<div class="af-opts"><label class="on" data-mg-o="withdraw"><input type="radio" name="mg" checked> سحب الإحالة (يعود الموضوع لي)</label>' +
         (o.targets.length ? '<label data-mg-o="replace"><input type="radio" name="mg"> إحالة بديلة لشخص آخر</label>' : '') + '</div>' +
         '<label class="af-f" data-mg-p hidden>الشخص البديل<select data-mg-user>' + o.targets.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join("") + '</select></label>' +
-        '<label class="af-f">السبب (إجباري)<textarea rows="3" data-mg-reason></textarea></label><div class="af-err" data-mg-err></div>' +
+        '<label class="af-f">السبب (إجباري)<textarea rows="3" data-mg-reason placeholder="اكتب هنا…"></textarea></label><div class="af-err" data-mg-err></div>' +
         '<div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-mg-go>تنفيذ</button></div>';
       var mode = "withdraw";
       b.addEventListener("click", function (ev) {
@@ -255,7 +284,7 @@
     else if (h <= vh - 2 * m) top = Math.max(m, Math.min(r.bottom + gap, vh - m - h));
     else { top = m; tip.style.maxHeight = (vh - 2 * m) + "px"; tip.style.overflowY = "auto"; }
     tip.style.top = top + "px";
-    var ab = row.querySelector("[data-af-receive],[data-af-action],[data-af-ackret]"), ac = ab && ab.closest("td"), minL = m;
+    var ab = row.querySelector("[data-af-receive],[data-af-action],[data-af-ackret],[data-af-seen]"), ac = ab && ab.closest("td"), minL = m;
     if (ac) { var cr = ac.getBoundingClientRect(); if (cr.left < innerWidth / 2) minL = Math.min(cr.right + m, innerWidth - w - m); }
     tip.style.left = Math.max(minL, Math.min(x - w / 2, innerWidth - w - m)) + "px";
   };
@@ -276,7 +305,7 @@
   var inActs = function (n) {
     if (!n || !n.closest) return false;
     if (n.closest("button,a,input,select,label")) return true;
-    var c = n.closest("td"); return !!(c && c.querySelector("[data-af-receive],[data-af-action],[data-af-ackret],[data-af-manage]"));
+    var c = n.closest("td"); return !!(c && c.querySelector("[data-af-receive],[data-af-action],[data-af-ackret],[data-af-manage],[data-af-seen]"));
   };
   var target = function (e) { return e.target.closest && e.target.closest("[data-subject-row],[data-sl-card]"); };
   document.addEventListener("mouseover", function (e) {
