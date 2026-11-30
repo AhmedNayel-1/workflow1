@@ -28,7 +28,7 @@ class Command(BaseCommand):
                 u.is_active = False; u.save(update_fields=["is_active"])
         # 2) إعادة ربط القطاعات القديمة تحت رؤساء المجموعات (parent فقط)
         moved = 0
-        for code, gcode in (("UNIT_PROD_SECTOR", "X_GRP_PROD"), ("UNIT_FIN_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_HR_SECTOR", "X_GRP_FINADM")):
+        for code, gcode in (("UNIT_PROD_SECTOR", "X_GRP_PROD"), ("UNIT_FIN_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_PERSONNEL_GD", "X_SEC_ADM_HR"), ("UNIT_ADMIN_GD", "X_SEC_ADM_HR")):
             u, g = U.get(code), U.get(gcode)
             if u and g and u.parent_id != g.id:
                 u.parent = g; u.save(update_fields=["parent"]); moved += 1
