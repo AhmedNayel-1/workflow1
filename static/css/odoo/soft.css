@@ -129,3 +129,5 @@
 .af-dlg textarea:focus,.af-dlg input[type=text]:focus,.af-dlg input[type=date]:focus{border-bottom:var(--ox-px-2) solid var(--ox-brand)}
 .af-dlg ::placeholder,.nf-f ::placeholder{color:var(--ox-muted);opacity:.7}
 .oxf-ic{color:var(--ox-brand)}
+
+.odoo-ui [data-notification-item][data-unread="1"]{background:var(--ox-brand-soft)}
