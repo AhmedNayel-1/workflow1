@@ -130,7 +130,14 @@ def org_tree(request):
                 parent_obj = OrgUnit.objects.filter(id=parent_id).first()
                 if parent_obj:
                     sector_id = parent_obj.sector_id
-            if code and name and unit_type_id and sector_id:
+            if not code:
+                n = OrgUnit.objects.count() + 1
+                while OrgUnit.objects.filter(code=f"U-{n:04d}").exists():
+                    n += 1
+                code = f"U-{n:04d}"
+            if OrgUnit.objects.filter(code=code).exists():
+                messages.error(request, f"الكود ({code}) مستخدم لوحدة أخرى.")
+            elif code and name and unit_type_id and sector_id:
                 OrgUnit.objects.create(
                     code=code,
                     name=name,
@@ -139,6 +146,20 @@ def org_tree(request):
                     parent_id=parent_id,
                 )
                 messages.success(request, f"تمت إضافة الوحدة التنظيمية ({name}) بنجاح.")
+        elif action == "update_unit":
+            unit = OrgUnit.objects.filter(id=request.POST.get("unit_id")).first()
+            name = request.POST.get("name", "").strip()
+            if unit and name:
+                unit.name = name[:180]
+                head_id = request.POST.get("head_employee_id") or None
+                if head_id is None:
+                    unit.manager_employee = None
+                elif Employee.objects.filter(id=head_id, current_unit=unit, is_active=True).exists():
+                    unit.manager_employee_id = head_id
+                unit.save(update_fields=["name", "manager_employee"])
+                messages.success(request, f"تم تعديل الوحدة ({unit.name}).")
+            else:
+                messages.error(request, "اكتب اسم الوحدة.")
         if company_redirect and company_redirect != "ALL":
             return redirect(f"/organization/?company={company_redirect}")
         return redirect("organization:org_tree")
