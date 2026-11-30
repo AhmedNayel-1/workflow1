@@ -51,7 +51,7 @@
   {% if messages %}
   <div id="server-msgs" hidden>{% for m in messages %}<span data-t="{% if 'error' in m.tags %}error{% elif 'warning' in m.tags %}warning{% elif 'success' in m.tags %}success{% else %}info{% endif %}">{{ m }}</span>{% endfor %}</div>
   {% endif %}
-  <script src="{% static 'js/app.js' %}?v=13" defer></script>
+  <script src="{% static 'js/app.js' %}?v=14" defer></script>
   <script src="{% static 'js/referral_popup.js' %}?v=1" defer></script>
   <script src="{% static 'js/subject_flow.js' %}?v=29" defer></script>
   <script src="{% static 'js/ox_select.js' %}?v=2" defer></script>
