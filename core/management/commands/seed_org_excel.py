@@ -96,8 +96,13 @@ class Command(BaseCommand):
             gu = unit(f"X_GRP_{gcode}", gname, t_group, gs, chair)
             gds(f"X_GRP_{gcode}_D", direct, gs, gu)
             for scode, sname, gl in sectors:
-                s = sec(f"X_{scode}", sname)
-                su = unit(f"X_SEC_{scode}", sname, t_sector, s, gu)
+                merged = OrgUnit.objects.filter(code="UNIT_HR_SECTOR").first() if scode == "ADM_HR" else None
+                if merged is not None:
+                    # دمج مع قطاع الموارد البشرية القديم (بحساباته وأكواده)؛ لا وحدة مكررة.
+                    s, su = merged.sector, merged
+                else:
+                    s = sec(f"X_{scode}", sname)
+                    su = unit(f"X_SEC_{scode}", sname, t_sector, s, gu)
                 gds(f"X_{scode}", gl, s, su)
         for scode, sname, gl in DIRECT_SECTORS:
             s = sec(f"X_{scode}", sname)
