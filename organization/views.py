@@ -214,7 +214,10 @@ def org_tree(request):
                 "unit_type": u.unit_type.name if u.unit_type else "",
                 "level_order": u.unit_type.level_order if u.unit_type else 5,
                 "users_count": len(u_users),
-                "users": u_users,
+                "users": sorted(u_users, key=lambda x: 0 if x["employee_id"] == u.manager_employee_id else 1),
+                "head_employee_id": u.manager_employee_id,
+                "head_name": u.manager_employee.full_name if u.manager_employee_id else "",
+                "head_title": u.manager_employee.job_title if u.manager_employee_id else "",
             }
         )
 
