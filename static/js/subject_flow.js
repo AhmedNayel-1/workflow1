@@ -6,7 +6,11 @@
   // يعطّل الزر أثناء الإرسال ويُظهر «جارٍ التنفيذ…» ثم يعيده عند الفشل (حتى لا يبدو أن الضغط لم يعمل)
   var busy = function (btn, pr) { if (!btn) return pr; var t = btn.textContent; btn.disabled = true; btn.textContent = "جارٍ التنفيذ…"; return pr.then(function (j) { if (!j.ok) { btn.disabled = false; btn.textContent = t; } return j; }); };
   var rowOf = function (id) { return document.querySelector('[data-subject-row][data-od-id="' + id + '"]'); };
-  var back = function () { location.reload(); };
+  // نحفظ التبويب ومكان التمرير بنفس آلية odoo.js (od-keep) قبل إعادة التحميل حتى لا يعود المستخدم لأعلى الصفحة.
+  var back = function () {
+    try { var cur = document.querySelector(".od-on"); sessionStorage.setItem("od-keep:" + location.pathname, JSON.stringify({ t: Date.now(), p: cur && cur.id, y: Math.round(window.scrollY), c: 0 })); } catch (e) {}
+    location.reload();
+  };
 
   function receive(id) {
     var row = rowOf(id); if (!row) return;
@@ -19,9 +23,9 @@
   }
 
   function action(id) {
-    fetch("/subjects/" + id + "/action-options/", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (o) {
+    fetch("/subjects/" + id + "/action-options/", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (o) {
       if (o.sus_mode) susDlg(id, o); else if (o.mode === "chain") chainDlg(id, o); else actionFull(id, o);
-    });
+    }).catch(function () { if (window.toast) window.toast("تعذّر تحميل خيارات الإجراء، حاول مرة أخرى", "error"); });
   }
 
   function susDlg(id, o) {
@@ -35,6 +39,7 @@
       (o.can_takeover ? '<button type="button" class="btn" data-su-take title="اكتب السبب في الملاحظات">أتولّى الموضوع</button>' : '') +
       (o.can_cancel ? '<button type="button" class="btn primary" data-su-cancel>إلغاء التعليق</button>' : '') + '</div>';
     document.body.appendChild(d); d.showModal(); d.addEventListener("close", function () { d.remove(); });
+    var _sn = d.querySelector("[data-su-notes]"); if (_sn) _sn.focus();
     function run(btn, mode, msg) {
       var notes = d.querySelector("[data-su-notes]"), err = d.querySelector("[data-su-err]");
       notes = notes ? notes.value.trim() : "";
