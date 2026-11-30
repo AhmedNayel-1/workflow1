@@ -167,7 +167,7 @@
       ...(document.querySelector('[data-compose="document"]') ? [{ g: "إجراءات سريعة", t: "تسجيل صادر جديد", aliases: "صادر خطاب مراسلة خارجة", run: () => { window.location.href = "/subjects/create/?dir=out"; } }] : []),
       { g: "إجراءات سريعة", t: "إرسال مراسلة سريعة", aliases: "رسالة مراسله", run: () => wz.open("message") },
       { g: "إجراءات سريعة", t: "فتح التنبيهات", aliases: "اشعارات", run: () => openDr("dr-notif") },
-      { g: "إجراءات سريعة", t: "فتح المحادثات", aliases: "دردشة شات", run: () => openDr("dr-chat") },
+      { g: "إجراءات سريعة", t: "فتح المحادثات", aliases: "دردشة شات", run: () => { const b = document.querySelector('[data-ox-chat]'); if (b) b.click(); } },
       { g: "إجراءات سريعة", t: "تبديل المظهر فاتح / داكن", aliases: "الوضع الليلي", run: () => $("[data-theme-toggle]")?.click() },
       { g: "بحث", t: "البحث في الموضوعات والمستندات", aliases: "رقم معاملة عنوان مستند ارشيف", href: $("#cmdk").dataset.search, type: "search" },
       { g: "بحث", t: "البحث المتقدم في الموضوعات", aliases: "مرشحات حالة قطاع سرية تاريخ", href: $("#cmdk").dataset.advancedSearch, type: "search" }
