@@ -19,6 +19,10 @@ class User(AbstractUser):
     job_display_title = models.CharField("الاسم الوظيفي الظاهر", max_length=150, blank=True)
     is_secretariat = models.BooleanField("حساب سكرتارية", default=False)
     is_system_admin = models.BooleanField("مسؤول نظام", default=False)
+    allowed_modules = models.CharField(
+        "التطبيقات المتاحة", max_length=300, null=True, blank=True,
+        help_text="فارغ (NULL) = الافتراضي؛ وإلا قائمة مفاتيح التطبيقات مفصولة بفواصل.",
+    )
     activated_at = models.DateTimeField("تاريخ التفعيل", default=timezone.now)
     deactivated_at = models.DateTimeField("تاريخ الإيقاف", null=True, blank=True)
 
