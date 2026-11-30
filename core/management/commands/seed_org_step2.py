@@ -8,6 +8,7 @@ from django.db.models import ProtectedError
 
 from organization.models import Employee, OrgUnit, OrgUnitType, PositionAssignment
 
+HR_NAME = "قطاع الشئون الادارية والموارد البشرية"
 HEAD_TITLE = {"GROUP_HEAD": "رئيس قطاعات", "SECTOR": "رئيس قطاع", "GENERAL_DIR": "مدير عام", "DEPT": "مدير إدارة", "SECTION": "رئيس قسم"}
 
 
@@ -28,10 +29,21 @@ class Command(BaseCommand):
                 u.is_active = False; u.save(update_fields=["is_active"])
         # 2) إعادة ربط القطاعات القديمة تحت رؤساء المجموعات (parent فقط)
         moved = 0
-        for code, gcode in (("UNIT_PROD_SECTOR", "X_GRP_PROD"), ("UNIT_FIN_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_PERSONNEL_GD", "X_SEC_ADM_HR"), ("UNIT_ADMIN_GD", "X_SEC_ADM_HR")):
+        hr = U.get("UNIT_HR_SECTOR")
+        for code, gcode in (("UNIT_PROD_SECTOR", "X_GRP_PROD"), ("UNIT_FIN_HR_SECTOR", "X_GRP_FINADM"), ("UNIT_HR_SECTOR", "X_GRP_FINADM"),
+                            ("UNIT_PERSONNEL_GD", "UNIT_HR_SECTOR"), ("UNIT_ADMIN_GD", "UNIT_HR_SECTOR")):
             u, g = U.get(code), U.get(gcode)
             if u and g and u.parent_id != g.id:
                 u.parent = g; u.save(update_fields=["parent"]); moved += 1
+        # دمج قطاع "الشئون الادارية والموارد البشرية" (من الإكسيل) في قطاع الموارد البشرية القديم
+        dup = OrgUnit.objects.filter(code="X_SEC_ADM_HR").first()
+        if hr is not None and dup is not None:
+            OrgUnit.objects.filter(parent=dup).update(parent=hr)
+            Employee.objects.filter(current_unit=dup, employee_number__startswith="ORG-X_SEC_ADM_HR-").delete()
+            if not dup.employees.exists() and not dup.children.exists():
+                dup.delete(); moved += 1
+        if hr is not None and hr.name != HR_NAME:
+            hr.name = HR_NAME; hr.save(update_fields=["name"])
         # 3) أقسام تحت كل إدارة عامة جديدة
         t_sec, _ = OrgUnitType.objects.get_or_create(code="SECTION", defaults={"name": "قسم", "level_order": 5})
         made = 0
