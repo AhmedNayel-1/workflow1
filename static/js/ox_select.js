@@ -29,10 +29,10 @@
       var opts = Array.prototype.slice.call(sel.options), q = "", hi = -1;
       function draw() {
         var rows = opts.filter(function (o) { return !q || o.textContent.indexOf(q) > -1; });
-        var more = !full && rows.length > LIM; if (more) rows = rows.slice(0, LIM);
+        var more = !full && rows.length > LIM, hiddenN = more ? rows.length - LIM : 0; if (more) rows = rows.slice(0, LIM);
         L.innerHTML = (full ? '<input type="text" class="oxs-q" placeholder="بحث…">' : "") +
           rows.map(function (o) { return '<div class="oxs-it' + (o.index === sel.selectedIndex ? " sel" : "") + '" data-i="' + o.index + '">' + esc(o.textContent) + "</div>"; }).join("") +
-          (!rows.length ? '<div class="oxs-none">لا نتائج</div>' : "") + (more ? '<div class="oxs-more" data-more>بحث أكثر…</div>' : "");
+          (!rows.length ? '<div class="oxs-none">لا نتائج</div>' : "") + (more ? '<div class="oxs-more" data-more>بحث أكثر… (' + hiddenN.toLocaleString("ar") + ' خيار آخر)</div>' : "");
         var qi = L.querySelector(".oxs-q"); if (qi) { qi.value = q; qi.focus(); qi.setSelectionRange(q.length, q.length); qi.addEventListener("input", function () { q = qi.value; draw(); }); }
       }
       draw(); host.appendChild(L);
