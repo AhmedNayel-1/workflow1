@@ -32,7 +32,7 @@ def _get_client_ip(request):
 def login_view(request):
     """شاشة تسجيل الدخول مع تسجيل محاولات الدخول الناجحة والفاشلة."""
     if request.user.is_authenticated:
-        return redirect("subjects:subject_list")
+        return redirect("core:apps")
 
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
@@ -57,7 +57,7 @@ def login_view(request):
                 object_id=user.id,
                 ip_address=ip,
             )
-            return redirect(request.GET.get("next") or "subjects:subject_list")
+            return redirect(request.GET.get("next") or "core:apps")
 
         LoginAuditLog.objects.create(
             username_attempted=username,
@@ -257,6 +257,22 @@ def users_list(request):
                 )
                 messages.success(request, f"تم إنشاء حساب المستخدم ({full_name} / {username}) بنجاح.")
 
+        elif action == "set_modules":
+            if not is_full_admin:
+                raise PermissionDenied("تحديد التطبيقات المتاحة للمستخدم لمدير النظام فقط.")
+            from core.modules import all_keys
+            user_obj = get_object_or_404(User, id=request.POST.get("user_id"))
+            if request.POST.get("use_default") == "on":
+                user_obj.allowed_modules = None
+            else:
+                user_obj.allowed_modules = ",".join(k for k in all_keys() if k in request.POST.getlist("modules"))
+            user_obj.save(update_fields=["allowed_modules"])
+            AuditService.log_audit(
+                actor=request.user, action="SET_MODULES", model_name="User", object_id=user_obj.id,
+                after_state={"allowed_modules": user_obj.allowed_modules}, ip_address=_get_client_ip(request),
+            )
+            messages.success(request, f"تم تحديث التطبيقات المتاحة لـ {user_obj.username}.")
+
         elif action == "assign_role":
             user_obj = get_object_or_404(User, id=request.POST.get("user_id"))
             role_obj = get_object_or_404(Role, id=request.POST.get("role_id"))
@@ -402,6 +418,7 @@ def users_list(request):
             "org_units": org_units,
             "employees": employees,
             "is_full_admin": is_full_admin,
+            "module_apps": __import__("core.app_registry", fromlist=["APPS"]).APPS,
         },
     )
 
