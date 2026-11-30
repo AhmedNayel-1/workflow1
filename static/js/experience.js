@@ -360,6 +360,7 @@
     };
     const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const openSide = row => {
+      if (window.__slModal) { window.__slModal.open(row.dataset.odId); return; }
       trs.forEach(r => r.classList.toggle("is-sel", r === row));
       const d = row.dataset;
       side.innerHTML = '<div class="sl-side-h"><b>' + esc(d.odNum) + '</b><button type="button" class="btn sm ghost" data-sl-close aria-label="إغلاق">×</button></div>' +
